@@ -1,0 +1,149 @@
+<!doctype html><html class="sim" lang="fr" data-hk-skip="map compass pause" data-hk-menu="#menu, #wheel" data-lod="4"><head>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:wght@400;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="./assets/theme.css" />
+<link rel="stylesheet" href="./assets/simulateur.css" />
+<script src="./assets/loader.js" data-name="Île aux véhicules" data-driving="monde-ouvert" data-description="Une île en carte marine : voiture, moto, trottinette, hélicoptère ou avion, et changement de véhicule à tout moment." data-controls="# Touches de base|Z S Q D / flèches : conduire ou piloter|C : caméra|R : remettre d’aplomb|M : carte|Échap : pause|# Touches du jeu|Tab : roue des véhicules|H : commandes du véhicule|Manette : RT gaz · LT frein · stick gauche direction · stick droit caméra · A frein à main · Y caméra · X recommencer · croix haut roue des véhicules · Back carte · Start pause · voiture volante : L3 vol, RB/LB mode (avions, hélicos, drone : voir l'aide)" data-preload="../../assets/models/tesla-roadster.glb|../../assets/models/ferrari-458.glb|../../assets/models/rally-subaru-impreza.glb|../../assets/models/f1-lp830.glb|../../assets/models/f35.glb|../../assets/models/v22-osprey-tilt.glb|../../assets/models/fpv-drone.glb|../../assets/models/mh6-little-bird.glb|../../assets/models/bell-huey.glb|../../assets/models/yamaha-r1.glb|../../assets/models/tier-scooter.glb"></script>
+<script src="./assets/driving-base.js"></script>
+<script src="https://yoannservices.github.io/assets/site.js" data-project="loisirs/ile-vehicules/index.html"></script>
+<script src="./assets/gamepad.js" data-profile="mo"></script>
+<meta charset="utf-8">
+<meta name="version" content="1.0.0"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Île aux véhicules</title>
+<meta name="description" content="Île aux véhicules : une île en 3D, ville, campagne, forêt, montagnes et désert. Change de véhicule avec la roue (Tab) : voitures, motos, trottinettes, hélicoptères, avions, drone.">
+<link rel="stylesheet" href="style.css?v=5">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/",
+  "three-mesh-bvh": "https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.7.6/build/index.module.js"
+} }
+</script>
+<script type="module">import { patch } from "./assets/perf.js"; import * as T from "three"; patch(T);</script>
+</head><body>
+<canvas id="c"></canvas>
+
+<div id="hud">
+  <div id="topleft">
+    <div id="clockbox" class="paper"><span id="clockicon" aria-hidden="true">☀</span> <b id="clock">10:30</b></div>
+    <div id="vbox" class="paper"><small id="vcat">Voitures</small><b id="vname">Tesla Roadster</b></div>
+  </div>
+  <div id="scorebox" class="paper"><small>Score</small><b id="scoreval">0</b></div>
+  <div id="zone"></div>
+  <canvas id="mini" width="210" height="210" aria-label="Minicarte"></canvas>
+  <div id="speedbox" class="paper">
+    <div class="big"><b id="spd">0</b><span>km/h</span></div>
+    <div id="spdx"></div>
+    <div id="gauge" hidden><span id="gaugel"></span><div class="bar"><i id="gaugef"></i></div></div>
+  </div>
+  <div id="msg" role="status"></div>
+  <div id="trick"><div id="tricktitle"></div><div id="tricksub"></div></div>
+  <div id="drift"></div>
+  <div id="hint" class="paper"><kbd>Tab</kbd> véhicules · <kbd>M</kbd> carte · <kbd>H</kbd> aide</div>
+  <div id="help" class="paper hide">
+    <h3>Commandes du véhicule</h3>
+    <div class="grid" id="helpgrid"></div>
+    <h3 class="g">Général</h3>
+    <div class="grid">
+      <span><kbd>Tab</kbd> (maintenir)</span><span>Roue des véhicules : survole une catégorie puis un véhicule, relâche Tab</span>
+      <span><kbd>C</kbd></span><span>Changer de caméra · clic gauche + glisser pour tourner autour</span>
+      <span><kbd>R</kbd></span><span>Remettre le véhicule d'aplomb</span>
+      <span><kbd>M</kbd></span><span>Carte (clic sur la carte : téléportation)</span>
+      <span><kbd>N</kbd> · <kbd>T</kbd></span><span>Avancer de 6 h · accélérer le temps (maintenir)</span>
+      <span><kbd>X</kbd> · <kbd>P</kbd></span><span>Qualité graphique · son</span>
+      <span><kbd>Échap</kbd></span><span>Pause</span>
+    </div>
+  </div>
+  <div id="btns">
+    <button id="pause-btn" class="tab" aria-label="Pause">Pause</button>
+    <button id="wheelbtn" class="tab" aria-label="Choisir un véhicule">Véhicules</button>
+    <button id="mapbtn" class="tab" aria-label="Ouvrir la carte">Carte</button>
+  </div>
+</div>
+
+<div id="wheel" aria-label="Roue de sélection des véhicules">
+  <svg></svg>
+  <div class="wcenter"></div>
+  <div class="wcards"></div>
+</div>
+
+<div id="bigmap" hidden><div class="in"><canvas id="bigmapc"></canvas><p>Clic sur la carte pour t'y téléporter · <kbd>M</kbd> ou <kbd>Échap</kbd> pour fermer</p></div></div>
+
+<div id="menu" aria-label="Menu du jeu">
+  <canvas id="chart" aria-hidden="true"></canvas>
+
+  <div class="book" role="dialog" aria-modal="true" aria-labelledby="book-title">
+    <section class="page on" id="p-home">
+      <div class="kicker" id="book-kicker">Carte de l’île</div>
+      <h1 id="book-title">Île aux véhicules</h1>
+      <p class="lead" id="book-lead">Une île de 8 km : ville, aéroport, campagne et lac, forêt, désert, montagnes et une île reliée par un pont. Voitures, motos, trottinettes, hélicoptères, avions et drone.</p>
+      <div class="actions">
+        <button id="go" type="button" class="cta">Jouer</button>
+        <button type="button" class="sec" id="restart" hidden>Recommencer</button>
+        <button type="button" class="sec" data-goto="set">Réglages</button>
+        <button type="button" class="sec" id="titre" hidden>Écran titre</button>
+        <button type="button" class="sec" id="quitter" data-quit>Quitter</button>
+      </div>
+      <div class="menu-liens"><button type="button" class="menu-lien" data-goto="keys">Commandes</button></div>
+    </section>
+
+    <section class="page" id="p-set" hidden>
+      <h2>Réglages</h2>
+      <p class="small">Gardés sur cet appareil. Le détail des bâtiments change au prochain chargement.</p>
+      <div class="opts">
+        <fieldset class="pick"><legend>Image</legend>
+          <label><input type="radio" name="q-mode" value="auto"><span>Auto</span></label>
+          <label><input type="radio" name="q-mode" value="haut"><span>Belle</span></label>
+          <label><input type="radio" name="q-mode" value="moyen"><span>Moyenne</span></label>
+          <label><input type="radio" name="q-mode" value="bas"><span>Légère</span></label>
+        </fieldset>
+        <fieldset class="pick"><legend>Ombres</legend>
+          <label><input type="radio" name="q-shadows" value="1"><span>Oui</span></label>
+          <label><input type="radio" name="q-shadows" value="0"><span>Non</span></label>
+        </fieldset>
+        <fieldset class="pick"><legend>Portée de vue</legend>
+          <label><input type="radio" name="q-dist" value="court"><span>Courte</span></label>
+          <label><input type="radio" name="q-dist" value="normal"><span>Normale</span></label>
+          <label><input type="radio" name="q-dist" value="long"><span>Longue</span></label>
+        </fieldset>
+        <fieldset class="pick"><legend>Petits détails au loin</legend>
+          <label><input type="radio" name="q-small" value="1"><span>Oui</span></label>
+          <label><input type="radio" name="q-small" value="0"><span>Non</span></label>
+        </fieldset>
+        <fieldset class="pick"><legend>Images par seconde</legend>
+          <label><input type="radio" name="q-fps" value="0"><span>60</span></label>
+          <label><input type="radio" name="q-fps" value="1"><span>30</span></label>
+        </fieldset>
+        <fieldset class="pick"><legend>Son</legend>
+          <label><input type="radio" name="q-sound" value="1"><span>Oui</span></label>
+          <label><input type="radio" name="q-sound" value="0"><span>Non</span></label>
+        </fieldset>
+      </div>
+      <button type="button" class="sec back" data-goto="home">Retour</button>
+    </section>
+
+    <section class="page" id="p-keys" hidden>
+      <h2>Commandes</h2>
+      <ul class="keys">
+        <li><span><kbd>Z</kbd> <kbd>Q</kbd> <kbd>S</kbd> <kbd>D</kbd></span> conduire ou piloter (flèches aussi)</li>
+        <li><span><kbd>Tab</kbd></span> maintenir : roue des véhicules</li>
+        <li><span><kbd>C</kbd></span> changer de caméra</li>
+        <li><span><kbd>R</kbd></span> remettre d'aplomb</li>
+        <li><span><kbd>M</kbd></span> carte (clic : téléportation)</li>
+        <li><span><kbd>H</kbd></span> commandes du véhicule en cours</li>
+        <li><span><kbd>N</kbd> <kbd>T</kbd></span> avancer de 6 h · temps accéléré</li>
+        <li><span><kbd>X</kbd> <kbd>P</kbd></span> qualité graphique · son</li>
+        <li><span><kbd>Échap</kbd></span> pause</li>
+      </ul>
+      <p class="small">Manette Xbox : RT gaz, LT frein, stick gauche direction, Start pause.</p>
+      <button type="button" class="sec back" data-goto="home">Retour</button>
+    </section>
+  </div>
+</div>
+
+<script>
+  addEventListener('unhandledrejection', e => console.error(e.reason));
+</script>
+<script type="module" src="js/main.js?v=4"></script>
+</body></html>
