@@ -1,8 +1,8 @@
 # Île aux véhicules
 
-Version : 1.0.0 (2026-12-25)
+Version : 1.0.1 (2026-12-25)
 
-Lancer : depuis `public/web/`, `npx --yes http-server . -p 5180 -c-1 -o`, puis http://localhost:5180/loisirs/ile-vehicules/ (configuration `site` de `public/web/.claude/launch.json`).
+Lancer : depuis `public/web/`, `python -m http.server 8000`, puis http://localhost:8000/loisirs/ile-vehicules/ (ou entrée `site` de `public/web/.claude/launch.json`, port 5180).
 
 (ancien nom : Monde Ouvert)
 Une île de 8 km où l'on peut changer de véhicule à tout moment avec une roue de sélection façon GTA V. Tous les véhicules de mes simulateurs sont réunis dans le même monde.
